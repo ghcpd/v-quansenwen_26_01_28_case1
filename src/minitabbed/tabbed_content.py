@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from .dom import Node
+
+
+class Tabs(Node):
+    @dataclass
+    class Tab:
+        id: Optional[str] = None
+
+    @dataclass
+    class TabDisabled:
+        tab: "Tabs.Tab"
+
+    @dataclass
+    class TabEnabled:
+        tab: "Tabs.Tab"
+
+    def __init__(self) -> None:
+        super().__init__(id=None)
+        self.hidden: set[str] = set()
+        self.disabled: set[str] = set()
+
+    def hide(self, tab_id: str) -> None:
+        self.hidden.add(tab_id)
+
+    def show(self, tab_id: str) -> None:
+        self.hidden.discard(tab_id)
+
+    def disable(self, tab_id: str) -> None:
+        self.disabled.add(tab_id)
+
+    def enable(self, tab_id: str) -> None:
+        self.disabled.discard(tab_id)
+
+
+class ContentTabs(Tabs):
+    pass
+
+
+@dataclass
+class TabPane(Node):
+    title: str = ""
+    disabled: bool = False
+
+
+class ContentSwitcher(Node):
+    pass
+
+
+@dataclass
+class TabbedContent(Node):
+    panes: list[TabPane] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        tabs = ContentTabs()
+        switcher = ContentSwitcher()
+        self.add_child(tabs)
+        self.add_child(switcher)
+
+    def add_pane(self, pane: TabPane) -> None:
+        self.panes.append(pane)
+        self.get_child_by_type(ContentSwitcher).add_child(pane)
+
+    def _on_tabs_tab_disabled(self, event: Tabs.TabDisabled) -> None:
+        tab_id = event.tab.id or ""
+        self.query_one_id(tab_id, expect_type=TabPane).disabled = True
+
+    def _on_tabs_tab_enabled(self, event: Tabs.TabEnabled) -> None:
+        tab_id = event.tab.id or ""
+        self.query_one_id(tab_id, expect_type=TabPane).disabled = False
+
+    def disable_tab(self, tab_id: str) -> None:
+        self.query_one(Tabs).disable(tab_id)
+
+    def enable_tab(self, tab_id: str) -> None:
+        self.query_one(Tabs).enable(tab_id)
+
+    def hide_tab(self, tab_id: str) -> None:
+        self.query_one(Tabs).hide(tab_id)
+
+    def show_tab(self, tab_id: str) -> None:
+        self.query_one(Tabs).show(tab_id)
+
+    def tabs_state(self) -> tuple[set[str], set[str]]:
+        tabs = self.get_child_by_type(ContentTabs)
+        return set(tabs.hidden), set(tabs.disabled)
