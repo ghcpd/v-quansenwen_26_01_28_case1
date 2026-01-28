@@ -1,0 +1,118 @@
+User: You are working in the folder: mini_tabbedcontent
+
+Goal
+Make the project’s test suite pass by implementing the intended scoping behavior for tab operations in nested tab containers.
+
+Context
+This package models a tab container with a tiny DOM-like tree. A TabbedContent contains:
+- a local Tabs/ContentTabs child that stores hidden/disabled tab ids
+- a local ContentSwitcher child that contains the TabPane nodes for that TabbedContent
+
+There is also support for nesting: a TabPane may contain another TabbedContent subtree.
+
+Observed problem
+When there are nested TabbedContent instances and the inner panes reuse the same ids as outer panes, some operations incorrectly search the entire subtree and become ambiguous.
+
+Required behavior
+1) TabbedContent.{hide_tab, show_tab, disable_tab, enable_tab} must act on the Tabs instance that belongs to that TabbedContent (the direct child), not a descendant.
+2) TabbedContent._on_tabs_tab_disabled and TabbedContent._on_tabs_tab_enabled must toggle the disabled flag on the TabPane belonging to that TabbedContent (the TabPane that is a direct child of this TabbedContent’s ContentSwitcher), not a descendant TabPane from nested containers.
+
+Constraints
+- Keep changes minimal and focused.
+- Preserve existing public names and overall structure.
+- Do not add new heavy dependencies.
+- Do not change the tests unless it’s absolutely necessary (it shouldn’t be).
+
+What to do
+- Run the test suite to see the current output:
+  python -m pytest
+- Apply the smallest code change(s) needed to implement the required scoping behavior.
+- Re-run:
+  python -m pytest
+- Provide a short explanation of what you changed and why, referencing the affected functions.
+- Well documention.
+
+Helpful hints
+- The DOM supports both descendant-oriented queries and direct-child lookup helpers. Prefer direct-child lookups for “local widget” behavior.
+- The intended lookup for event handlers is: find this TabbedContent’s ContentSwitcher child first, then locate the TabPane by id within that switcher.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/src/minitabbed/dom.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/src/minitabbed/tabbed_content.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/tests/test_nested_tabbed_content.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/README.md)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/src/minitabbed/__main__.py)
+
+Ran terminal command:  cd /d c:\Users\v-quansenwen\work\real\textual-test\3145\oswe-large-m5a1s120-low && python -m pytest
+Completed with input:  cd /d c:\Users\v-quansenwen\work\real\textual-test\3145\oswe-large-m5a1s120-low && python -m pytest
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -m pytest
+Completed with input:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -m pytest
+
+
+
+
+```
+
+```
+
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -m pytest
+Completed with input:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -m pytest
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/src/minitabbed/tabbed_content.py)
+
+Read [](file:///c%3A/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low/pyproject.toml)
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -c "import minitabbed, inspect; print(minitabbed.__file__)"
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && python -c "import sys, minitabbed; print(sys.path[:5]); print(minitabbed.__file__)"
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && PYTHONPATH=src python -m pytest
+
+Ran terminal command:  cd "c:/Users/v-quansenwen/work/real/textual-test/3145/oswe-large-m5a1s120-low" && PYTHONPATH=src python -m minitabbed
+
+✅ **Fix implemented: scoped tab operations to local children**
+
+### 🔧 Changes made (tabbed_content.py)
+- **Scoped tab event handling to local `ContentSwitcher`**  
+  - `_on_tabs_tab_disabled` and `_on_tabs_tab_enabled` now:  
+    - grab this `TabbedContent`’s own `ContentSwitcher` via `get_child_by_type(ContentSwitcher)`  
+    - locate the pane by id using `switcher.get_child_by_id(tab_id, expect_type=TabPane)`  
+    - toggle the `disabled` flag on that direct child pane only  
+  > This prevents ambiguity when nested containers reuse the same tab ids.
+
+- **Scoped tab operations to local `Tabs` child**  
+  - `hide_tab`, `show_tab`, `disable_tab`, `enable_tab` now call `self.get_child_by_type(Tabs)` (which matches the direct `ContentTabs` child) instead of descendant-wide `query_one(Tabs)`.  
+  > Avoids `TooManyMatches` when nested `TabbedContent` instances also have `Tabs`.
+
+- Added brief docstrings to clarify the intended local-only lookup behavior.
+
+### ✅ Tests
+- ✅ `python -m pytest` (with `PYTHONPATH=src` to ensure the local package is picked up)  
+  ```
+  PYTHONPATH=src python -m pytest
+  # 4 passed in 0.04s
+  ```
+  > If you have another `minitabbed` on `PYTHONPATH`, run `pip install -e .[test]` or set `PYTHONPATH=src` before running tests to use this repo’s code.
+
+### 📁 Key code snippet (updated logic)
+```python
+def _on_tabs_tab_disabled(self, event: Tabs.TabDisabled) -> None:
+    tab_id = event.tab.id or ""
+    switcher = self.get_child_by_type(ContentSwitcher)
+    switcher.get_child_by_id(tab_id, expect_type=TabPane).disabled = True
+
+def disable_tab(self, tab_id: str) -> None:
+    self.get_child_by_type(Tabs).disable(tab_id)
+# ... similarly for enable_tab, hide_tab, show_tab, and _on_tabs_tab_enabled
+```
+
+---
+
+💡 **Why this works:** We replaced descendant-wide queries (`query_one`, `query_one_id`) with **direct-child lookups** (`get_child_by_type`, `get_child_by_id` on the local `ContentSwitcher`). This enforces the required scoping so nested tab containers with duplicate ids no longer collide.
+
+Made changes.

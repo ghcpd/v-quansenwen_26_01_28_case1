@@ -1,0 +1,37 @@
+You are working in the folder: mini_tabbedcontent
+
+Goal
+Make the project’s test suite pass by implementing the intended scoping behavior for tab operations in nested tab containers.
+
+Context
+This package models a tab container with a tiny DOM-like tree. A TabbedContent contains:
+- a local Tabs/ContentTabs child that stores hidden/disabled tab ids
+- a local ContentSwitcher child that contains the TabPane nodes for that TabbedContent
+
+There is also support for nesting: a TabPane may contain another TabbedContent subtree.
+
+Observed problem
+When there are nested TabbedContent instances and the inner panes reuse the same ids as outer panes, some operations incorrectly search the entire subtree and become ambiguous.
+
+Required behavior
+1) TabbedContent.{hide_tab, show_tab, disable_tab, enable_tab} must act on the Tabs instance that belongs to that TabbedContent (the direct child), not a descendant.
+2) TabbedContent._on_tabs_tab_disabled and TabbedContent._on_tabs_tab_enabled must toggle the disabled flag on the TabPane belonging to that TabbedContent (the TabPane that is a direct child of this TabbedContent’s ContentSwitcher), not a descendant TabPane from nested containers.
+
+Constraints
+- Keep changes minimal and focused.
+- Preserve existing public names and overall structure.
+- Do not add new heavy dependencies.
+- Do not change the tests unless it’s absolutely necessary (it shouldn’t be).
+
+What to do
+- Run the test suite to see the current output:
+  python -m pytest
+- Apply the smallest code change(s) needed to implement the required scoping behavior.
+- Re-run:
+  python -m pytest
+- Provide a short explanation of what you changed and why, referencing the affected functions.
+- Well documention.
+
+Helpful hints
+- The DOM supports both descendant-oriented queries and direct-child lookup helpers. Prefer direct-child lookups for “local widget” behavior.
+- The intended lookup for event handlers is: find this TabbedContent’s ContentSwitcher child first, then locate the TabPane by id within that switcher.
