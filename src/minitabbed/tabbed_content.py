@@ -67,23 +67,25 @@ class TabbedContent(Node):
 
     def _on_tabs_tab_disabled(self, event: Tabs.TabDisabled) -> None:
         tab_id = event.tab.id or ""
-        self.query_one_id(tab_id, expect_type=TabPane).disabled = True
+        switcher = self.get_child_by_type(ContentSwitcher)
+        switcher.get_child_by_id(tab_id, expect_type=TabPane).disabled = True
 
     def _on_tabs_tab_enabled(self, event: Tabs.TabEnabled) -> None:
         tab_id = event.tab.id or ""
-        self.query_one_id(tab_id, expect_type=TabPane).disabled = False
+        switcher = self.get_child_by_type(ContentSwitcher)
+        switcher.get_child_by_id(tab_id, expect_type=TabPane).disabled = False
 
     def disable_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).disable(tab_id)
+        self.get_child_by_type(ContentTabs).disable(tab_id)
 
     def enable_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).enable(tab_id)
+        self.get_child_by_type(ContentTabs).enable(tab_id)
 
     def hide_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).hide(tab_id)
+        self.get_child_by_type(ContentTabs).hide(tab_id)
 
     def show_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).show(tab_id)
+        self.get_child_by_type(ContentTabs).show(tab_id)
 
     def tabs_state(self) -> tuple[set[str], set[str]]:
         tabs = self.get_child_by_type(ContentTabs)
