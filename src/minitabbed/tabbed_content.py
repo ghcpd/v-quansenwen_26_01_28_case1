@@ -66,24 +66,58 @@ class TabbedContent(Node):
         self.get_child_by_type(ContentSwitcher).add_child(pane)
 
     def _on_tabs_tab_disabled(self, event: Tabs.TabDisabled) -> None:
+        """Handle tab disabled event by disabling the corresponding TabPane.
+        
+        Scoping: Only affects TabPanes that are direct children of this TabbedContent's
+        ContentSwitcher, not TabPanes in nested TabbedContent instances.
+        """
         tab_id = event.tab.id or ""
-        self.query_one_id(tab_id, expect_type=TabPane).disabled = True
+        switcher = self.get_child_by_type(ContentSwitcher)
+        pane = switcher.get_child_by_id(tab_id, expect_type=TabPane)
+        pane.disabled = True
 
     def _on_tabs_tab_enabled(self, event: Tabs.TabEnabled) -> None:
+        """Handle tab enabled event by enabling the corresponding TabPane.
+        
+        Scoping: Only affects TabPanes that are direct children of this TabbedContent's
+        ContentSwitcher, not TabPanes in nested TabbedContent instances.
+        """
         tab_id = event.tab.id or ""
-        self.query_one_id(tab_id, expect_type=TabPane).disabled = False
+        switcher = self.get_child_by_type(ContentSwitcher)
+        pane = switcher.get_child_by_id(tab_id, expect_type=TabPane)
+        pane.disabled = False
 
     def disable_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).disable(tab_id)
+        """Disable a tab by its ID.
+        
+        Scoping: Only affects the ContentTabs that is a direct child of this
+        TabbedContent, not ContentTabs in nested TabbedContent instances.
+        """
+        self.get_child_by_type(ContentTabs).disable(tab_id)
 
     def enable_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).enable(tab_id)
+        """Enable a tab by its ID.
+        
+        Scoping: Only affects the ContentTabs that is a direct child of this
+        TabbedContent, not ContentTabs in nested TabbedContent instances.
+        """
+        self.get_child_by_type(ContentTabs).enable(tab_id)
 
     def hide_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).hide(tab_id)
+        """Hide a tab by its ID.
+        
+        Scoping: Only affects the ContentTabs that is a direct child of this
+        TabbedContent, not ContentTabs in nested TabbedContent instances.
+        """
+        self.get_child_by_type(ContentTabs).hide(tab_id)
 
     def show_tab(self, tab_id: str) -> None:
-        self.query_one(Tabs).show(tab_id)
+        """Show a tab by its ID.
+        
+        Scoping: Only affects the ContentTabs that is a direct child of this
+        TabbedContent, not ContentTabs in nested TabbedContent instances.
+        """
+        self.get_child_by_type(ContentTabs).show(tab_id)
 
     def tabs_state(self) -> tuple[set[str], set[str]]:
         tabs = self.get_child_by_type(ContentTabs)
